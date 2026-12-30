@@ -116,7 +116,7 @@ public class EdgePaneBlock extends Block implements EntityBlock, SimpleWaterlogg
         FluidState fluid = context.getLevel().getFluidState(context.getClickedPos());
         BlockState state = defaultBlockState()
                 .setValue(FACING, PanePlacementResolver.resolve(context))
-                .setValue(WATERLOGGED, fluid.is(Fluids.WATER));
+                .setValue(WATERLOGGED, fluid.isSourceOfType(Fluids.WATER));
         return withConnections(state, context.getLevel(), context.getClickedPos());
     }
 
@@ -153,7 +153,7 @@ public class EdgePaneBlock extends Block implements EntityBlock, SimpleWaterlogg
     @Override
     protected FluidState getFluidState(BlockState state) {
         return state.getValue(WATERLOGGED)
-                ? Fluids.WATER.getSource(false)
+                ? Fluids.WATER.getSource()
                 : super.getFluidState(state);
     }
 

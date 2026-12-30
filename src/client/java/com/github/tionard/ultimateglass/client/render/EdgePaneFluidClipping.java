@@ -1,9 +1,10 @@
 package com.github.tionard.ultimateglass.client.render;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import net.minecraft.client.renderer.block.FluidRenderer;
-import net.minecraft.core.BlockPos;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -20,15 +21,16 @@ public final class EdgePaneFluidClipping {
 
     public static FluidRenderer.Output wrap(
             FluidRenderer.Output output,
-            BlockPos pos,
             BlockState state
     ) {
-        ClipBounds bounds = ClipBounds.forState(pos, state);
-        return layer -> new ClippingVertexConsumer(output.getBuilder(layer), bounds);
+        // The renderer supplies the section offset separately from the block-local vertices.
+        ClipBounds bounds = localBounds(state);
+        return (layer, x, y, z, quad, color, light, overlay) ->
+                output.put(layer, x, y, z, bounds.clip(quad), color, light, overlay);
     }
 
     public static ClipBounds localBounds(BlockState state) {
-        return ClipBounds.forState(BlockPos.ZERO, state);
+        return ClipBounds.forState(state);
     }
 
     public record ClipBounds(
@@ -39,17 +41,9 @@ public final class EdgePaneFluidClipping {
             float minZ,
             float maxZ
     ) {
-        private static ClipBounds forState(BlockPos pos, BlockState state) {
-            float baseX = pos.getX() & 15;
-            float baseY = pos.getY() & 15;
-            float baseZ = pos.getZ() & 15;
-
-            float minX = baseX;
-            float maxX = baseX + 1.0F;
-            float minY = baseY;
-            float maxY = baseY + 1.0F;
-            float minZ = baseZ;
-            float maxZ = baseZ + 1.0F;
+        private static ClipBounds forState(BlockState state) {
+            float minX = 0, minY = 0, minZ = 0;
+            float maxX = 1, maxY = 1, maxZ = 1;
 
             PaneGeometry geometry = ((UltimatePane) state.getBlock()).geometry(state);
 
@@ -86,98 +80,18 @@ public final class EdgePaneFluidClipping {
         public float clampZ(float value) {
             return Math.clamp(value, minZ, maxZ);
         }
-    }
 
-    private static final class ClippingVertexConsumer implements VertexConsumer {
-        private final VertexConsumer delegate;
-        private final ClipBounds bounds;
-
-        private ClippingVertexConsumer(VertexConsumer delegate, ClipBounds bounds) {
-            this.delegate = delegate;
-            this.bounds = bounds;
-        }
-
-        @Override
-        public VertexConsumer addVertex(float x, float y, float z) {
-            delegate.addVertex(bounds.clampX(x), bounds.clampY(y), bounds.clampZ(z));
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
-            delegate.setColor(red, green, blue, alpha);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setColor(int color) {
-            delegate.setColor(color);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv(float u, float v) {
-            delegate.setUv(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv1(int u, int v) {
-            delegate.setUv1(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv2(int u, int v) {
-            delegate.setUv2(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv3(float u, float v) {
-            delegate.setUv3(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setNormal(float x, float y, float z) {
-            delegate.setNormal(x, y, z);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setLineWidth(float width) {
-            delegate.setLineWidth(width);
-            return this;
-        }
-
-        @Override
-        public void addVertex(
-                float x,
-                float y,
-                float z,
-                int color,
-                float u,
-                float v,
-                int overlay,
-                int light,
-                float normalX,
-                float normalY,
-                float normalZ
-        ) {
-            delegate.addVertex(
-                    bounds.clampX(x),
-                    bounds.clampY(y),
-                    bounds.clampZ(z),
-                    color,
-                    u,
-                    v,
-                    overlay,
-                    light,
-                    normalX,
-                    normalY,
-                    normalZ
+        private BakedQuad clip(BakedQuad quad) {
+            return new BakedQuad(
+                    clip(quad.position0()), clip(quad.position1()),
+                    clip(quad.position2()), clip(quad.position3()),
+                    quad.packedUV0(), quad.packedUV1(), quad.packedUV2(), quad.packedUV3(),
+                    quad.direction(), quad.materialInfo()
             );
+        }
+
+        private Vector3fc clip(Vector3fc position) {
+            return new Vector3f(clampX(position.x()), clampY(position.y()), clampZ(position.z()));
         }
     }
 }

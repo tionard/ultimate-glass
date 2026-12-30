@@ -121,9 +121,12 @@ public class TemperedPaneItem extends BlockItem {
             if (player instanceof ServerPlayer serverPlayer) {
                 CriteriaTriggers.PLACED_BLOCK.trigger(serverPlayer, pos, context.getItemInHand());
             }
-            var sound = updated.getSoundType();
-            level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS,
-                    (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
+            var sounds = updated.getSounds(level);
+            var placeSound = getPlaceSound(sounds);
+            if (placeSound != null) {
+                level.playSound(null, pos, placeSound, SoundSource.BLOCKS,
+                        (sounds.volume() + 1.0F) / 2.0F, sounds.pitch() * 0.8F);
+            }
             level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(player, updated));
             context.getItemInHand().consume(1, player);
         }
@@ -166,7 +169,7 @@ public class TemperedPaneItem extends BlockItem {
         }
         boolean waterlogged = hostState.hasProperty(BlockStateProperties.WATERLOGGED)
                 ? hostState.getValue(BlockStateProperties.WATERLOGGED)
-                : level.getFluidState(context.getClickedPos()).is(net.minecraft.world.level.material.Fluids.WATER);
+                : level.getFluidState(context.getClickedPos()).isSourceOfType(net.minecraft.world.level.material.Fluids.WATER);
         BlockState compositeState = UltimateGlassBlocks.COMPOSITE_PANE.defaultBlockState()
                 .setValue(CompositePaneBlock.WATERLOGGED, waterlogged)
                 .setValue(CompositePaneBlock.TINTED, appearance.material() == PaneMaterial.TINTED);

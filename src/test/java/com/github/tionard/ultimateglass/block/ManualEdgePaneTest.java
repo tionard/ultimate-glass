@@ -23,6 +23,7 @@ import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -57,6 +58,19 @@ final class ManualEdgePaneTest {
         registry = new MappedRegistry<>(Registries.BLOCK, Lifecycle.stable());
         registry.register(ResourceKey.create(Registries.BLOCK, ID), pane, RegistrationInfo.BUILT_IN);
         registry.freeze();
+        // The fixture is outside the built-in registry, so Minecraft's bootstrap
+        // does not populate its cached fluid states.
+        pane.getStateDefinition().getPossibleStates().forEach(state -> state.initCache());
+    }
+
+    @Test
+    void waterloggedAssembliesExposeSourceWaterAndDryAssembliesStayEmpty() {
+        var corner = EdgePaneBlock.addPane(pane.defaultBlockState(), Direction.EAST);
+        assertTrue(corner.getFluidState().isEmpty());
+        var wet = corner.setValue(EdgePaneBlock.WATERLOGGED, true);
+        assertTrue(wet.getFluidState().isSourceOfType(Fluids.WATER));
+        assertFalse(wet.getFluidState().isFalling());
+        assertTrue(EdgePaneBlock.addPane(wet, Direction.UP).getFluidState().isSourceOfType(Fluids.WATER));
     }
 
     @Test

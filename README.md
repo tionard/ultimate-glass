@@ -135,13 +135,13 @@ multiplayer.
 
 ## Development
 
-- Minecraft Java 26.3
-- Fabric Loader 0.19.5
-- Fabric API 0.162.0+26.3
+- Minecraft Java 26.4 and 26.4.1
+- Fabric Loader 0.20.1
+- Fabric API 0.170.1+26.4.1
 - Java 25
-- Fabric Loom 1.17.19
-- Gradle 9.6.0
-- Mod Menu 21.0.0 (optional at runtime)
+- Fabric Loom 1.19.7
+- Gradle 9.8.0
+- Mod Menu 22.0.0-rc.3 (optional at runtime)
 
 Build with:
 

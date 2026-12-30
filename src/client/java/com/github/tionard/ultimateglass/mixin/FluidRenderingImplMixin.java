@@ -40,7 +40,7 @@ public abstract class FluidRenderingImplMixin {
                 renderer,
                 level,
                 pos,
-                EdgePaneFluidClipping.wrap(output, pos, blockState),
+                EdgePaneFluidClipping.wrap(output, blockState),
                 blockState,
                 fluidState
         );
